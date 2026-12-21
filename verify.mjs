@@ -25,10 +25,14 @@ function sample(file) {
 }
 
 export function verify(dir, source, proposal) {
-  const candidate = proposal.trim().replace(/^```(?:js|javascript|cjs)?\s*\n([\s\S]*?)\n```$/i, '$1').trim();
+  const candidate = typeof proposal === 'string' ? proposal.trim() : '';
   const file = join(dir, 'candidate.cjs');
   const info = { before: hash(source), beforeLines: source.trimEnd().split('\n').length, cases: 0, ok: false };
   if (!candidate || candidate.length > 64000) return { ...info, reason: 'Empty or oversized proposal' };
+  const license = source.slice(0, source.indexOf('*/') + 2);
+  if (!candidate.startsWith(license) || !candidate.includes('module.exports') || candidate.includes('```')) {
+    return { ...info, reason: 'Expected raw CommonJS source with original license' };
+  }
   info.after = hash(candidate + '\n');
   info.afterLines = candidate.split('\n').length;
   atomic(file, candidate + '\n');

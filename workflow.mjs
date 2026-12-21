@@ -23,11 +23,11 @@ export async function run({ root, logs = join(root, 'runs'), id, model, finding 
   log(saved ? 'resume' : 'start', { sourceHash: hash(source) });
   const spec = (id, instructions) => ({ id, name: id, instructions, model: model.id, tools: [] });
   const analyst = spec('analyst', 'Focus on the supplied finding only. Return a short concrete behavior-preserving refactoring plan, naming the relevant code and edge cases.');
-  const refactor = spec('refactor', 'Implement only the plan, retaining the license, CommonJS API and behavior. No dependencies, I/O or side effects. Return the entire changed JavaScript file as plain text, nothing else.');
+  const refactor = spec('refactor', 'Make the smallest fix for the supplied finding and line using the plan. Retain the license, CommonJS API and behavior. No dependencies, I/O or side effects. Provide the entire modified JavaScript file.');
   const workflow = defineWorkflow({ id: 'proofshift', name: 'ProofShift', steps: [
     inputStep(),
     agentStep('analyze', analyst, { input: 'Finding: {{input.finding}}\nSource:\n{{input.source}}' }),
-    agentStep('rewrite', refactor, { input: 'Plan: {{nodes.analyze.content}}\nSource:\n{{input.source}}' }),
+    agentStep('rewrite', refactor, { input: 'Finding: {{input.finding}}\nPlan: {{nodes.analyze.content}}\nSource:\n{{input.source}}' }),
     toolStep('compare', 'verify', { arguments: { proposal: '{{nodes.rewrite.content}}' } }),
     outputStep('final', { inputFrom: 'nodes.compare.content' })
   ] }).workflow;
