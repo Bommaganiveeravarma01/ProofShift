@@ -1,0 +1,10 @@
+{
+  "name": "proofshift",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": { "test": "node --test", "proofshift": "node cli.mjs" },
+  "dependencies": {
+    "@future-agi/omega-core": "1.9.0"
+  }
+}
