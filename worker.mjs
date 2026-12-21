@@ -20,7 +20,7 @@ const options = [undefined, null, {}, { unit: 'bad' }, { unit: 1 },
   { decimalPlaces: -1 }, { decimalPlaces: 101 }, { decimalPlaces: 0 },
   { decimalPlaces: 3, fixedDecimals: true, unitSeparator: ' ', thousandsSeparator: ',' },
   ...units.flatMap(unit => [{ unit }, { unit: unit.toLowerCase(), thousandsSeparator: '_', decimalPlaces: 4 }])];
-const values = [0, -0, NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER, null, true, {}, '', 'xyz', '12x', ' 3KB', '.5mb', '1e3', '-0'];
+const values = [0, -0, Number.NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER, null, true, {}, '', 'xyz', '12x', ' 3KB', '.5mb', '1e3', '-0'];
 for (const [power, unit] of units.entries()) {
   for (const delta of [-1, -0.01, 0, 0.01, 1, 512.25]) {
     const n = 1024 ** power + delta;
