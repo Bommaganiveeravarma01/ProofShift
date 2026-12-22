@@ -1,0 +1,8 @@
+{"time":"2026-12-22T02:26:52.257Z","id":"fd4d10fa-19ce-454b-be65-c4814fee686a","event":"start","sourceHash":"c78889279a1934a623cdb1b7b9a4940eaba71ad91b604c6f654cb51a51de4c1b"}
+{"time":"2026-12-22T02:26:52.262Z","id":"fd4d10fa-19ce-454b-be65-c4814fee686a","event":"checkpoint","step":0,"phase":"after_superstep","completed":["input"]}
+{"time":"2026-12-22T02:26:57.626Z","id":"fd4d10fa-19ce-454b-be65-c4814fee686a","event":"checkpoint","step":1,"phase":"after_superstep","completed":["input","analyze"]}
+{"time":"2026-12-22T02:27:36.320Z","id":"fd4d10fa-19ce-454b-be65-c4814fee686a","event":"checkpoint","step":2,"phase":"after_superstep","completed":["input","analyze","rewrite"]}
+{"time":"2026-12-22T02:27:36.401Z","id":"fd4d10fa-19ce-454b-be65-c4814fee686a","event":"checkpoint","step":3,"phase":"after_superstep","completed":["input","analyze","rewrite","compare"]}
+{"time":"2026-12-22T02:27:36.402Z","id":"fd4d10fa-19ce-454b-be65-c4814fee686a","event":"checkpoint","step":4,"phase":"after_superstep","completed":["input","analyze","rewrite","compare","final"]}
+{"time":"2026-12-22T02:27:36.402Z","id":"fd4d10fa-19ce-454b-be65-c4814fee686a","event":"checkpoint","step":4,"phase":"finished","completed":["input","analyze","rewrite","compare","final"]}
+{"time":"2026-12-22T02:27:36.402Z","id":"fd4d10fa-19ce-454b-be65-c4814fee686a","event":"matched","cases":3816,"after":"9ef3d14332bd77db6203d8b9b6d24b4816c2ae1b7907c2f03825cf4d5c62736f"}

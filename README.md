@@ -4,6 +4,14 @@ ProofShift checks whether a refactor preserves observed behavior. An Omega analy
 
 The first target is [bytes 3.1.2](https://github.com/visionmedia/bytes.js/tree/3.1.2), a small library for parsing and formatting byte counts. For example, changing a threshold from `>=` to `>` would turn `1024` into `1024B` instead of `1KB`. The test suite checks that ProofShift catches this regression.
 
+## Recorded shift · December 22
+
+[Read the results](runs/b94b40e7-ffe5-4e8f-b5ed-210aa10f50e9/README.md) · [View report source](runs/b94b40e7-ffe5-4e8f-b5ed-210aa10f50e9/morning.html) · [Inspect the original event log](runs/b94b40e7-ffe5-4e8f-b5ed-210aa10f50e9/events.jsonl) · [SonarQube Cloud](https://sonarcloud.io/project/overview?id=Bommaganiveeravarma01_ProofShift)
+
+The agents proposed three single-line edits in bytes.js and recorded 29,880 matching comparisons. They left two regular expressions for human review. None of the proposals was merged automatically.
+
+The session lasted 6 hours 5 minutes. The Mac slept during that window. The scheduler recorded a gap of 38 minutes 54 seconds between scans and marked the run as disrupted. It continued automatically and completed 25 of 26 planned scans. The log preserves the delay. The timestamps include sleep and cannot establish six continuous hours of execution.
+
 ## Run
 
 Use Node >=22.18 and `npm ci` for a fresh checkout. Configure [Tirion](https://www.tirioncode.com/docs/automation/) with `tirion auth login --setup`. Set `TIRION_BIN` to its executable path if not on PATH. Both agents use Tirion CLI 0.5.0.983 in ephemeral headless build mode with all tools denied, no subagents or memory auto-save, and manual permissions that fail on ask. Calls use argv without a shell, closed stdin and a two-minute timeout. The analyst returns a JSON object with a `plan` field. The refactor agent returns the complete file in the `source` field, including the license. The rewrite targets only the smallest fix for the selected finding and line. Prose instead of source and fenced files are rejected. Source and finding text go to the model and appear in process arguments. Use public inputs only.
