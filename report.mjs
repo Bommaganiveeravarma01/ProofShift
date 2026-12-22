@@ -70,7 +70,7 @@ const guidance = new Map([
 function gate(state, latest) {
   const link = `https://sonarcloud.io/project/overview?id=${component(state.project)}`;
   return `<aside><b>Quality gate · main only · ${esc(latest?.gate ?? 'unavailable')}</b> · <a href="${link}">Open ${esc(state.project)} in Sonar</a>
-    <br>targets/bytes/index.js · ${esc(state.scans)} scans started · ${esc(state.attempts)} attempts · ${comparisons(state.events)} comparisons
+    <br>targets/bytes/index.js · Scans started ${esc(state.scans)} · Attempts ${esc(state.attempts)} · ${comparisons(state.events)} comparisons
     <br>${guidance.get(latest?.reason) ?? ''}
     <details><summary>Run ID and pinned source</summary><code>${esc(state.id)}<br>${esc(state.base)} · ${esc(state.revision)}
     <br>Latest analysis · ${esc(latest?.revision ?? 'unavailable')}<br>SHA256 · ${esc(state.digest)}</code></details></aside>`;
@@ -149,7 +149,7 @@ export function morning(state) {
     ${header(state, scans, proposals, decisions)}${gate(state, latest)}
     <main><h2>Local proposals</h2>
     ${proposals.map(job => proposal(job, state.events)).join('') || 'No verified local proposals yet.'}
-    <p>Nothing applied or merged. Sample matches are not proof. Review the diff, run upstream tests and check the gate on the proposed revision.</p>
+    <p>Nothing applied or merged. Sample matches only cover the tested inputs. Review the diff, run upstream tests and check the gate on the proposed revision.</p>
     <h2>Review queue</h2>${decisions.map(decision).join('') || 'No human decisions recorded.'}
     ${queued.length ? `<h2>Queued changes</h2>Not yet attempted. A later scan must confirm eligibility.<ul>${queued.map(row => `<li>${location(row)}</li>`).join('')}</ul>` : ''}
     <section class="timeline"><h2>Shift timeline</h2><p>Latest first · Expand a scan for raw events · <a href="events.jsonl">Full chronological evidence</a></p>

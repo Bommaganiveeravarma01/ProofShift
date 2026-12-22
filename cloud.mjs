@@ -7,7 +7,7 @@ const revisionPattern = /^[a-f0-9]{40}$/;
 export const projectPattern = /^[\w.:-]{1,400}$/;
 
 function git(cwd, ...args) {
-  const result = spawnSync('git', args, { cwd, timeout: 10000, env: { ...process.env,
+  const result = spawnSync('/usr/bin/git', args, { cwd, timeout: 10000, env: { ...process.env, PATH: '/usr/bin:/bin',
     GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1' } });
   if (result.error || result.signal) throw Error();
   return result;

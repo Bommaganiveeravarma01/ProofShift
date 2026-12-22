@@ -1,10 +1,16 @@
 import { createRequire } from 'node:module';
-
-import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { lstatSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
-const [, , file, digest, seed] = process.argv;
-if (digest && createHash('sha256').update(readFileSync(file)).digest('hex') !== digest) throw Error();
+const [, , role, digest, seed] = process.argv;
+if (!process.permission || process.argv.length > 5 || !['original', 'candidate'].includes(role) ||
+    !/^[a-f0-9]{64}$/.test(digest)) throw Error();
+if (seed !== undefined && (!/^[1-9]\d*$/.test(seed) || !Number.isSafeInteger(Number(seed)))) throw Error();
+const file = role === 'original' ? fileURLToPath(new URL('./targets/bytes/index.js', import.meta.url))
+  : join(process.cwd(), 'candidate.cjs');
+if (!lstatSync(file).isFile() || createHash('sha256').update(readFileSync(file)).digest('hex') !== digest) throw Error();
 const bytes = createRequire(import.meta.url)(file);
 if (![bytes, bytes.format, bytes.parse].every(fn => typeof fn === 'function')) throw Error();
 const rows = [];

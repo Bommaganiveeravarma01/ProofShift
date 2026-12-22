@@ -19,8 +19,10 @@ try {
   if (Object.keys(values).length > 1 || !validId(id)) throw Error();
   if (values.help) console.log(usage);
   else {
-    console.log(`ProofShift ${label(values)} ${id}`);
-    const state = await shift({ cwd: fileURLToPath(new URL('.', import.meta.url)), id, ...values, model: tirion,
+    const once = values.once === true;
+    const resume = values.resume !== undefined;
+    console.log(`ProofShift ${label({ once, resume })} ${id}`);
+    const state = await shift({ cwd: fileURLToPath(new URL('.', import.meta.url)), id, once, resume, model: tirion,
       project: process.env.SONAR_PROJECT_KEY ?? 'Bommaganiveeravarma01_ProofShift',
       progress: row => console.log([row.time, row.event, row.scan, row.job, row.reason, row.next].filter(Boolean).join(' ')) });
     console.log(`Report runs/${id}/morning.html`);

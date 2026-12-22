@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { lstatSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 export const original = fileURLToPath(new URL('./targets/bytes/index.js', import.meta.url));
 const worker = fileURLToPath(new URL('./worker.mjs', import.meta.url));
@@ -30,10 +30,15 @@ export function exactEdit(source, proposal, line) {
   return proposal === lines.join('\n');
 }
 
-function sample(file, seed, digest) {
-  const child = spawnSync(process.execPath, ['--permission', `--allow-fs-read=${worker}`,
-    `--allow-fs-read=${file}`, '--max-old-space-size=96', worker, file, digest ?? '', seed ?? ''], {
-    env: {}, shell: false, timeout: 5000, killSignal: 'SIGKILL', maxBuffer: 4 * 1024 * 1024,
+function sample(role, file, digest, seed) {
+  if (role === 'original' ? file !== original : basename(file) !== 'candidate.cjs') throw Error();
+  const selected = realpathSync.native(file);
+  if (selected !== resolve(file) || !lstatSync(file).isFile() || selected.includes('*') || worker.includes('*')) throw Error();
+  const args = ['--permission', `--allow-fs-read=${worker}`, `--allow-fs-read=${selected}`,
+    '--max-old-space-size=96', worker, role, digest];
+  if (seed !== undefined) args.push(String(seed));
+  const child = spawnSync(process.execPath, args, {
+    cwd: dirname(selected), env: {}, shell: false, timeout: 5000, killSignal: 'SIGKILL', maxBuffer: 4 * 1024 * 1024,
     encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']
   });
   if (child.error || child.status !== 0) throw Error();
@@ -43,8 +48,8 @@ function sample(file, seed, digest) {
 }
 
 export function extended(file, before, after, seed) {
-  const expected = sample(original, seed, before);
-  const actual = sample(file, seed, after);
+  const expected = sample('original', original, before, seed);
+  const actual = sample('candidate', file, after, seed);
   if (expected.length !== 256 || actual.length !== expected.length) throw Error();
   const mismatch = expected.findIndex((row, i) => JSON.stringify(row) !== JSON.stringify(actual[i]));
   return { cases: expected.length, mismatch };
@@ -66,13 +71,14 @@ export function verify(dir, source, proposal, strictLine) {
   }
   info.after = hash(candidate);
   info.afterLines = candidate.trimEnd().split('\n').length;
-  atomic(file, candidate);
-  if (source.trim() === candidate.trim()) return { ...info, reason: 'Identical proposal' };
   try {
-    if (readFileSync(original, 'utf8') !== source) throw Error();
-    const expected = sample(original, '', info.before);
-    const actual = sample(file, '', info.after);
-    if (actual.length !== expected.length) throw Error();
+    if (realpathSync.native(dir) !== resolve(dir) || lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() ||
+        lstatSync(file + '.tmp', { throwIfNoEntry: false })?.isSymbolicLink()) throw Error();
+    atomic(file, candidate);
+    if (source.trim() === candidate.trim()) return { ...info, reason: 'Identical proposal' };
+    const expected = sample('original', original, info.before);
+    const actual = sample('candidate', file, info.after);
+    if (expected.length !== 3816 || actual.length !== expected.length) throw Error();
     info.cases = expected.length;
     info.hash = hash(JSON.stringify(expected));
     const index = expected.findIndex((row, i) => JSON.stringify(row) !== JSON.stringify(actual[i]));

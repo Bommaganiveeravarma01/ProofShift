@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { blockReason, pin, projectPattern, scan, sourceAt } from './cloud.mjs';
@@ -33,10 +33,13 @@ export function acquire(root) {
 }
 
 function removeStale(lock) {
-  const [previous] = readdirSync(lock);
-  if (!previous) return;
-  const pid = Number(previous.split('-')[0]);
-  if (!Number.isSafeInteger(pid) || pid < 1) throw Error();
+  if (!lstatSync(lock).isDirectory()) throw Error();
+  const owners = readdirSync(lock);
+  if (!owners.length) return;
+  const [previous] = owners;
+  const match = /^([1-9]\d{0,9})-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.exec(previous);
+  if (owners.length !== 1 || !match || Number(match[1]) > 2147483647) throw Error();
+  const pid = Number(match[1]);
   try { process.kill(pid, 0); }
   catch (error) {
     if (error.code !== 'ESRCH') throw error;

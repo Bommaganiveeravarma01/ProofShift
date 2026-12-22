@@ -21,7 +21,7 @@ Sonar mode reads the public issues API for the [SonarQube Cloud project](https:/
 
 ## Overnight shifts
 
-Use the same Node and Tirion setup. The default public project is `Bommaganiveeravarma01_ProofShift`. Set `SONAR_PROJECT_KEY` to select another public project. Check that your local `origin/main` is current before starting. ProofShift does not fetch or change Git refs.
+Use the same Node and Tirion setup. Shifts require system Git at `/usr/bin/git` on macOS or Linux. The default public project is `Bommaganiveeravarma01_ProofShift`. Set `SONAR_PROJECT_KEY` to select another public project. Check that your local `origin/main` is current before starting. ProofShift does not fetch or change Git refs.
 
 ```sh
 npm run shift -- --help

@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import childProcess from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { pin } from './cloud.mjs';
 import fs, { existsSync, mkdtempSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { atomic, builtin, hash, original, verify } from './verify.mjs';
+import { atomic, builtin, extended, hash, original, verify } from './verify.mjs';
 import { run, validate } from './workflow.mjs';
 import { acquire, shift } from './scheduler.mjs';
 import { morning } from './report.mjs';
@@ -43,6 +46,55 @@ function fixture(t) {
     root: join(cwd, '.proofshift', 'shifts', config.id) };
 }
 
+test('shift CLI rejects scheduler overrides and invalid resume IDs', () => {
+  const cli = fileURLToPath(new URL('./shift.mjs', import.meta.url));
+  for (const args of [['--cwd', '.'], ['--id', randomUUID()], ['--resume', '../invalid']]) {
+    const result = childProcess.spawnSync(process.execPath, [cli, ...args], { env: {}, encoding: 'utf8', timeout: 5000 });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /Shift unavailable/);
+  }
+});
+
+test('Git pinning uses only system Git and fails closed when missing', t => {
+  const calls = [];
+  t.mock.method(childProcess, 'spawnSync', (bin, args, options) => {
+    calls.push([bin, options.env.PATH]);
+    return { error: Error('ENOENT') };
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  assert.throws(() => pin(process.cwd()));
+  assert.deepEqual(calls, [['/usr/bin/git', '/usr/bin:/bin']]);
+});
+
+test('worker requires permission mode, a literal role and the matching digest', t => {
+  const { config: { cwd } } = fixture(t);
+  const worker = fileURLToPath(new URL('./worker.mjs', import.meta.url));
+  const flags = ['--permission', `--allow-fs-read=${worker}`, `--allow-fs-read=${original}`];
+  const runWorker = (args, permissions = flags) => childProcess.spawnSync(process.execPath,
+    [...permissions, worker, ...args], { cwd, env: {}, timeout: 5000 });
+  assert.equal(runWorker(['original', digest, '1']).status, 0);
+  assert.equal(runWorker(['original', digest], []).status, 1);
+  for (const args of [[original, digest], ['unknown', digest], ['original'], ['original', ''],
+    ['original', hash(proposal)], ['original', digest, '../1']]) {
+    assert.equal(runWorker(args).status, 1);
+  }
+});
+
+test('candidate selection rejects other names, symlinks and stale digests', t => {
+  const { config: { cwd } } = fixture(t);
+  const other = join(cwd, 'other.cjs'), file = join(cwd, 'candidate.cjs');
+  atomic(other, proposal);
+  assert.throws(() => extended(other, digest, hash(proposal), 1));
+  fs.symlinkSync(other, file);
+  assert.throws(() => extended(file, digest, hash(proposal), 1));
+  assert.equal(verify(cwd, source, proposal, line).ok, false);
+  assert.ok(fs.lstatSync(file).isSymbolicLink());
+  atomic(file, proposal);
+  assert.throws(() => extended(file, digest, digest, 1));
+});
+
 test('strict verification allows only the selected exact line and one omitted final newline', t => {
   const { config: { cwd } } = fixture(t);
   assert.equal(builtin('\n' + source, line + 1), 'parseInt');
@@ -68,7 +120,8 @@ test('preflight filters issues and replays disk-backed extended verification', a
   const html = read(join(logs, 'morning.html'));
   assert.match(html, /Single-pass preflight/);
   assert.match(html, /parseInt → Number.parseInt/);
-  assert.match(html, /4,072 comparisons/);
+  assert.match(html, /Scans started 1 · Attempts 1 · 4,072 comparisons/);
+  assert.ok(html.includes('Sample matches only cover the tested inputs.'));
   assert.match(html, /<strong>2<\/strong> Human decisions/);
   assert.doesNotMatch(html, /365 min window|<script/);
   assert.ok(html.includes(`href="${job.id}.jsonl"`));
@@ -225,6 +278,15 @@ test('lock excludes live owners and safely replaces stale owners', t => {
   const release = acquire(cwd);
   assert.throws(() => acquire(cwd), /Active/);
   release();
-  mkdirSync(join(cwd, 'active', '2147483647-stale'), { recursive: true });
+  const malformed = join(cwd, 'active', '2147483647-stale');
+  mkdirSync(malformed, { recursive: true });
+  assert.throws(() => acquire(cwd));
+  assert.ok(existsSync(malformed));
+  fs.renameSync(malformed, join(cwd, 'active', `2147483647-${randomUUID()}`));
   acquire(cwd)();
+  const owner = join(cwd, 'other', `2147483647-${randomUUID()}`);
+  mkdirSync(owner, { recursive: true });
+  fs.symlinkSync(join(cwd, 'other'), join(cwd, 'active'));
+  assert.throws(() => acquire(cwd));
+  assert.ok(existsSync(owner));
 });
