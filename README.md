@@ -6,11 +6,11 @@ The first target is [bytes 3.1.2](https://github.com/visionmedia/bytes.js/tree/3
 
 ## Watch the recovery test
 
-[Demo video · 1 minute 45 seconds](demo/ProofShift.mp4) · [Timed terminal recording](demo/recovery.cast) · [Omega job log](runs/70f690b1-75dd-47ef-9d02-d8bbed774ed8/d2e865db-b013-4179-9d89-23cb45f658ca.jsonl) · [Scheduler events](runs/70f690b1-75dd-47ef-9d02-d8bbed774ed8/events.jsonl)
+[Demo video · 1 minute 54 seconds](demo/ProofShift.mp4) · [Tirion build excerpts](demo/tirion-build.txt) · [Timed terminal recording](demo/recovery.cast) · [Omega job log](runs/70f690b1-75dd-47ef-9d02-d8bbed774ed8/d2e865db-b013-4179-9d89-23cb45f658ca.jsonl) · [Scheduler events](runs/70f690b1-75dd-47ef-9d02-d8bbed774ed8/events.jsonl)
 
 The captioned video shows the actual terminal output of a separate single-pass recovery test on [commit d1e55ff](https://github.com/Bommaganiveeravarma01/ProofShift/tree/d1e55ff39b4ce1c2d71f0bba6e37eb1e765169f7). The recording includes the command output, live process IDs, and checkpoint summaries read from the job log. The video adds source excerpts and a summary of the longer shift. Download the MP4 if GitHub shows a file preview.
 
-At 0:25 the test terminates the running process group during the rewrite. At 0:29 the scheduler starts again with the same shift ID. It rescans the issue, restores the saved analysis, and finishes the rewrite. The job log shows one completed analysis. The one-line candidate matched 3,816 baseline and 256 additional comparisons. The job left the target unchanged.
+At 0:34 the test terminates the running process group during the rewrite. At 0:38 the scheduler starts again with the same shift ID. It rescans the issue, restores the saved analysis, and finishes the rewrite. The job log shows one completed analysis. The one-line candidate matched 3,816 baseline and 256 additional comparisons. The job left the target unchanged.
 
 ## Recorded shift · December 22
 
