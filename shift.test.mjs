@@ -68,6 +68,10 @@ test('preflight filters issues and replays disk-backed extended verification', a
   const html = read(join(logs, 'morning.html'));
   assert.match(html, /Single-pass preflight/);
   assert.match(html, /parseInt → Number.parseInt/);
+  assert.match(html, /4,072 comparisons/);
+  assert.match(html, /<strong>2<\/strong> Human decisions/);
+  assert.doesNotMatch(html, /365 min window|<script/);
+  assert.ok(html.includes(`href="${job.id}.jsonl"`));
   assert.match(morning({ ...state, project: '<script>' }), /&lt;script&gt;/);
   assert.doesNotMatch(html + read(join(logs, 'events.jsonl')) + read(join(logs, job.id + '.jsonl')), /private-message|secret-plan|\/tmp\//);
   await shift({ ...config, resume: true });
@@ -75,6 +79,22 @@ test('preflight filters issues and replays disk-backed extended verification', a
   assert.equal(requests.length, 3);
   atomic(join(root, job.id, 'candidate.cjs'), source);
   await assert.rejects(validate(root, job, digest, 1));
+});
+
+test('waiting handoff separates repeated regex decisions from queued work', async t => {
+  const { config, data, logs } = fixture(t);
+  data.issues = [{ ...issue, rule: 'javascript:S8786', line: 24 }, { ...issue, key: 'B' }, { ...issue, key: 'C' }];
+  let waiting;
+  await shift({ ...config, once: false, wait: async ms => {
+    waiting = read(join(logs, 'morning.html'));
+    await config.wait(365 * 60000);
+  } });
+  assert.match(waiting, /Last updated .* UTC.*Next expected scan .*00:15:00 UTC/);
+  assert.match(waiting, /Queued changes/);
+  const html = read(join(logs, 'morning.html'));
+  assert.equal(html.match(/Deferred regex review/g).length, 1);
+  assert.match(html, /<strong>1<\/strong> Human decisions/);
+  assert.doesNotMatch(html, /Queued changes/);
 });
 
 test('blocked scans never call a model', async t => {
@@ -109,6 +129,12 @@ test('overnight dedupes across restart and skipped slots and verifies every vali
   assert.deepEqual(calls, ['analyst', 'refactor', 'refactor']);
   assert.equal(requests.length, state.scans * 3);
   assert.equal(state.scans, 26);
+  const html = morning(state);
+  assert.match(html, /6h 5m 0s elapsed/);
+  assert.match(html, /365 min window/);
+  assert.match(html, /<strong>1<\/strong> Blocked scans/);
+  assert.equal(html.match(/<summary><b>Scan /g).length, state.scans);
+  assert.ok(html.indexOf('Scan 26<') < html.indexOf('Scan 1<'));
   assert.equal(state.events.at(-1).event, 'final');
   assert.equal(Date.parse(state.events.findLast(e => e.event === 'scan').time) - state.start, 365 * 60000);
   for (const event of ['delay', 'restart', 'blocked']) assert.equal(state.events.filter(e => e.event === event).length, 1);
@@ -135,6 +161,7 @@ test('a pass with no findings still checks every accepted candidate', async t =>
     }
   } });
   assert.deepEqual(state.events.filter(e => e.event === 'scanned').map(e => e.count), [2, 2, 0]);
+  assert.doesNotMatch(morning(state), /Queued changes/);
   assert.deepEqual(state.events.filter(e => e.event === 'verified').map(e => e.seed), [1, 2, 2, 3, 3]);
 });
 
@@ -163,6 +190,7 @@ test('interrupted validation replays and altered candidates are quarantined', as
     if (row.event === 'verified') atomic(join(root, id, 'candidate.cjs'), source);
   } });
   assert.equal(state.jobs[0].status, 'quarantined');
+  assert.match(morning(state), /<strong>0<\/strong> Verified local proposals/);
   assert.deepEqual(state.events.filter(e => e.cases !== undefined).map(e => e.cases), [3816, 256, 0]);
   assert.equal(calls.length, 2);
 });
