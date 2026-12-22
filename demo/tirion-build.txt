@@ -1,0 +1,22 @@
+Tirion CLI build log excerpts. Selected tool calls in their original order. Duplicate calls, prompts, session IDs, and usage details omitted.
+
+01    INITIAL WORKFLOW
+tool: apply_patch, package.json
+tool: write_file, workflow.mjs
+tool: write_file, proofshift.test.mjs
+tool: shell, npm test
+tool: write_file, inputs.mjs
+tool: write_file, cli.mjs
+tool: apply_patch, proofshift.test.mjs
+tool: apply_patch, verify.mjs
+tirion: completed in 3m 43s, 23 tool calls, 15 files
+
+02    SCHEDULER AND REPORT
+tool: shell, npm test
+tool: write_file, scheduler.mjs
+tool: apply_patch, scheduler.mjs
+tool: write_file, shift.mjs
+tool: write_file, report.mjs
+tool: write_file, shift.test.mjs
+tool: apply_patch, shift.test.mjs
+tirion: completed in 7m 31s, 30 tool calls, 8 files
