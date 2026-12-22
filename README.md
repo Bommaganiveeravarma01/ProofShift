@@ -19,11 +19,35 @@ node cli.mjs --resume RUN_ID          # ID printed at start
 
 Sonar mode reads the public issues API for the [SonarQube Cloud project](https://sonarcloud.io/project/overview?id=Bommaganiveeravarma01_ProofShift) without credentials. The project must contain the exact component `PROJECT_KEY:targets/bytes/index.js`. A finding is not evidence that the cloud revision matches this checkout or that the proposal resolves it. No silent fallback to local mode.
 
+## Overnight shifts
+
+Use the same Node and Tirion setup. The default public project is `Bommaganiveeravarma01_ProofShift`. Set `SONAR_PROJECT_KEY` to select another public project. Check that your local `origin/main` is current before starting. ProofShift does not fetch or change Git refs.
+
+```sh
+npm run shift -- --help
+npm run shift -- --once       # one real preflight, not an overnight shift
+npm run shift                 # start a real unattended shift
+caffeinate -i npm run shift   # alternative on macOS to prevent idle sleep
+npm run shift -- --resume ID  # use the printed shift UUID
+```
+
+Choose one start command. Keep the computer powered and the laptop lid open. The ID and progress print immediately. A preflight can make real Tirion calls and has its own budget. It exits nonzero on a blocked scan, interrupted job, rejection or quarantine. An empty scan does not test Tirion access.
+
+An overnight shift scans immediately, every 15 minutes and once more at or after 6 hours 5 minutes. That gives 26 scans on time. One process owns the shift lock. Resume checks for a stale PID, keeps the original project, deadline and budget, and rescans before further work. Completed shifts only regenerate evidence. Missed slots are not backfilled. Restarts and delays over two minutes appear in the timeline. Completion describes the schedule, not a successful gate or a fix.
+
+Each scan reads the public SonarQube Cloud EU analysis, main gate and unresolved issues for `targets/bytes/index.js`. Work requires the latest analysis revision to match the pinned local `origin/main` or `HEAD` if that ref is absent, an OK gate and the exact Git blob SHA256 on disk. Failed checks block that pass. Only open `javascript:S7773` findings naming the corresponding global call on one of three exact source lines qualify. Regex findings and other changes stay with a human.
+
+The shift takes at most one finding per pass and six worker attempts total. It deduplicates by issue key and baseline digest. Interrupted jobs can use a second attempt with the same ID and Omega checkpoint. Rejections are final. Both shift modes accept only Tirion output that adds `Number.` to the selected `parseInt`, `parseFloat` or `isNaN` call and changes nothing else. A single missing final newline is restored before comparison. This guard runs before candidate execution and is not enabled for the original exploratory CLI.
+
+On each eligible pass a separate disk-backed Omega workflow checks each matched candidate against the original using 256 new seeded parsing cases. The scan number selects a distinct numeric range and reproducible signs, fractions, whitespace, exponents and units. A mismatch, changed artifact or verification error quarantines that candidate. No matches means no extended work.
+
+Open `runs/<id>/morning.html` offline. Follow `events.jsonl` for chronological evidence and `<job-id>.jsonl` for individual workflow steps. A mismatch index is zero-based and `-1` means no difference. These files include public project and issue identifiers, timestamps and digests but no prompts or generated source. `runs/` is Git ignored. Nothing is published. Keep `.proofshift/shifts/<id>/` private. It holds state, job checkpoints, journals and `<job-id>/candidate.cjs`. Pass folders hold extended verification checkpoints and journals. Review only matched proposals, never quarantined files. No candidate is applied or merged.
+
 ## Review
 
-Read the Markdown report and compare `.proofshift/<id>/candidate.cjs` against the original. Exit zero on a sampled match. Rejection or interruption returns a nonzero status. Private `checkpoint.json` and `result.json` live beside the candidate. Checkpoints contain model text. Keep them private. `runs/<id>.jsonl` contains only timestamped progress and comparison metadata. Resume one process per ID with unchanged source. Omega checkpoints are atomically replaced. An interrupted step can repeat (the verifier needs no external effect journal).
+Read the Markdown report and compare `.proofshift/<id>/candidate.cjs` against the original. Exit zero on a sampled match. Rejection or interruption returns a nonzero status. Private `checkpoint.json` and `result.json` live beside the candidate. Checkpoints contain model text. Keep them private. `runs/<id>.jsonl` contains only timestamped progress and comparison metadata. Resume one process per ID with unchanged source. Omega checkpoints are atomically replaced. An interrupted step can repeat. Omega replays completed verifier results from the private `journal.json` when recovering from an earlier checkpoint.
 
-The verifier compares 3,816 calls across the callable export, `format` and `parse`, including boundary values, signs, options and exceptions. The reported hash covers the baseline inputs and outcomes. Each module runs separately with a five-second timeout, empty environment and Node permissions limited to reading the worker and that module. **Use trusted local code only.** Node permissions may allow network access and do not isolate hostile code. Matching is not formal proof or a security review. Review the diff, run upstream tests and require a passing SonarQube check on the proposed commit before merging. The CLI does not schedule work, publish changes or merge branches.
+The verifier compares 3,816 calls across the callable export, `format` and `parse`, including boundary values, signs, options and exceptions. The reported hash covers the baseline inputs and outcomes. Each module runs separately with a five-second timeout, empty environment and Node permissions limited to reading the worker and that module. **Use trusted local code only.** Node permissions may allow network access and do not isolate hostile code. Matching is not formal proof or a security review. Review the diff, run upstream tests and require a passing SonarQube check on the proposed commit before merging. The original `cli.mjs` command runs a single workflow and does not schedule work, publish changes or merge branches.
 
 ## First SonarQube run
 

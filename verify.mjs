@@ -12,9 +12,27 @@ export function atomic(path, data) {
   renameSync(path + '.tmp', path);
 }
 
-function sample(file) {
+const calls = new Map([
+  ['    floatValue = parseInt(val, 10);', 'parseInt'],
+  ['    floatValue = parseFloat(results[1]);', 'parseFloat'],
+  ['  if (isNaN(floatValue)) {', 'isNaN']
+]);
+
+export function builtin(source, line) {
+  if (Number.isSafeInteger(line)) return calls.get(source.split('\n')[line - 1]);
+}
+
+export function exactEdit(source, proposal, line) {
+  const name = builtin(source, line);
+  if (!name) return false;
+  const lines = source.split('\n');
+  lines[line - 1] = lines[line - 1].replace(name, `Number.${name}`);
+  return proposal === lines.join('\n');
+}
+
+function sample(file, seed, digest) {
   const child = spawnSync(process.execPath, ['--permission', `--allow-fs-read=${worker}`,
-    `--allow-fs-read=${file}`, '--max-old-space-size=96', worker, file], {
+    `--allow-fs-read=${file}`, '--max-old-space-size=96', worker, file, digest ?? '', seed ?? ''], {
     env: {}, shell: false, timeout: 5000, killSignal: 'SIGKILL', maxBuffer: 4 * 1024 * 1024,
     encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -24,23 +42,36 @@ function sample(file) {
   return rows;
 }
 
-export function verify(dir, source, proposal) {
-  const candidate = typeof proposal === 'string' ? proposal.trim() : '';
+export function extended(file, before, after, seed) {
+  const expected = sample(original, seed, before);
+  const actual = sample(file, seed, after);
+  if (expected.length !== 256 || actual.length !== expected.length) throw Error();
+  const mismatch = expected.findIndex((row, i) => JSON.stringify(row) !== JSON.stringify(actual[i]));
+  return { cases: expected.length, mismatch };
+}
+
+export function verify(dir, source, proposal, strictLine) {
+  let candidate = typeof proposal === 'string' ? proposal : '';
+  if (strictLine === undefined) candidate = candidate.trim() + '\n';
+  else if (source.endsWith('\n') && !candidate.endsWith('\n')) candidate += '\n';
   const file = join(dir, 'candidate.cjs');
   const info = { before: hash(source), beforeLines: source.trimEnd().split('\n').length, cases: 0, ok: false };
-  if (!candidate || candidate.length > 64000) return { ...info, reason: 'Empty or oversized proposal' };
+  if (strictLine !== undefined && !exactEdit(source, candidate, strictLine)) {
+    return { ...info, reason: 'Strict edit required' };
+  }
+  if (!candidate.trim() || candidate.length > 64000) return { ...info, reason: 'Empty or oversized proposal' };
   const license = source.slice(0, source.indexOf('*/') + 2);
   if (!candidate.startsWith(license) || !candidate.includes('module.exports') || candidate.includes('```')) {
     return { ...info, reason: 'Expected raw CommonJS source with original license' };
   }
-  info.after = hash(candidate + '\n');
-  info.afterLines = candidate.split('\n').length;
-  atomic(file, candidate + '\n');
-  if (source.trim() === candidate) return { ...info, reason: 'Identical proposal' };
+  info.after = hash(candidate);
+  info.afterLines = candidate.trimEnd().split('\n').length;
+  atomic(file, candidate);
+  if (source.trim() === candidate.trim()) return { ...info, reason: 'Identical proposal' };
   try {
     if (readFileSync(original, 'utf8') !== source) throw Error();
-    const expected = sample(original);
-    const actual = sample(file);
+    const expected = sample(original, '', info.before);
+    const actual = sample(file, '', info.after);
     if (actual.length !== expected.length) throw Error();
     info.cases = expected.length;
     info.hash = hash(JSON.stringify(expected));
